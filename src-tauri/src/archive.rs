@@ -65,6 +65,7 @@ struct Line {
     seg: usize,
     en: String,
     zh: String,
+    translations: crate::languages::Translations,
 }
 
 /// What the captions window shows about the current segment.
@@ -232,7 +233,7 @@ pub fn set_en(app: &AppHandle, id: u64, en: &str) {
             Some(&i) => a.lines[i].en = en.to_string(),
             None => {
                 a.by_id.insert(id, a.lines.len());
-                a.lines.push(Line { at, seg, en: en.to_string(), zh: String::new() });
+                a.lines.push(Line { at, seg, en: en.to_string(), zh: String::new(), translations: Default::default() });
             }
         }
         a.dirty = true;
@@ -240,10 +241,11 @@ pub fn set_en(app: &AppHandle, id: u64, en: &str) {
 }
 
 /// A caption line's final translation.
-pub fn set_zh(app: &AppHandle, id: u64, zh: &str) {
+pub fn set_translations(app: &AppHandle, id: u64, translations: &crate::languages::Translations) {
     with_active(app, |a| {
         if let Some(&i) = a.by_id.get(&id) {
-            a.lines[i].zh = zh.to_string();
+            a.lines[i].translations.extend(translations.clone());
+            if let Some(zh) = translations.get("zh") { a.lines[i].zh = zh.clone(); }
             a.dirty = true;
         }
     });
@@ -395,6 +397,11 @@ fn render(header: &str, segments: &[Segment], lines: &[Line], only: Option<usize
             if !l.zh.trim().is_empty() {
                 out.push_str(&format!("　{}\n", l.zh.trim()));
             }
+            for (code, text) in &l.translations {
+                if code != "zh" && text.trim() != l.en.trim() && !text.trim().is_empty() {
+                    out.push_str(&format!("　【{}】{}\n", crate::languages::label(code), text.trim()));
+                }
+            }
             out.push('\n');
         }
     }
@@ -446,9 +453,9 @@ mod tests {
     fn transcript_is_grouped_by_segment_with_times() {
         let segments = vec![seg("Keynote", 0), seg("Q&A", 65)];
         let lines = vec![
-            Line { at: Duration::from_secs(12), seg: 0, en: "Welcome to the conference.".into(), zh: "歡迎來到研討會。".into() },
-            Line { at: Duration::from_secs(30), seg: 0, en: "  ".into(), zh: String::new() },
-            Line { at: Duration::from_secs(3_725), seg: 1, en: "Any questions?".into(), zh: String::new() },
+            Line { at: Duration::from_secs(12), seg: 0, en: "Welcome to the conference.".into(), zh: "歡迎來到研討會。".into(), translations: Default::default() },
+            Line { at: Duration::from_secs(30), seg: 0, en: "  ".into(), zh: String::new(), translations: Default::default() },
+            Line { at: Duration::from_secs(3_725), seg: 1, en: "Any questions?".into(), zh: String::new(), translations: Default::default() },
         ];
         let all = render("- 開始：x\n", &segments, &lines, None);
         assert!(all.starts_with("# 逐字稿\n\n- 開始：x\n"));
@@ -457,6 +464,14 @@ mod tests {
         assert!(all.contains("## 02 · Q&A（") && all.contains("00:01:05）"));
         assert!(all.contains("[01:02:05] Any questions?\n\n"), "a line still waiting for its translation is kept");
         assert_eq!(all.matches('[').count(), 2, "an empty line is left out");
+
+        let mut multilingual = lines.clone();
+        multilingual[0].translations.insert("ja".into(), "会議へようこそ。".into());
+        let original = multilingual[0].en.clone();
+        multilingual[0].translations.insert("en".into(), original);
+        let translated = render("", &segments, &multilingual, None);
+        assert!(translated.contains("【日本語】会議へようこそ。"));
+        assert!(!translated.contains("【English】"), "do not duplicate the original English in the archive");
 
         let second = render("- 開始：x\n", &segments, &lines, Some(1));
         assert!(second.starts_with("# 02 · Q&A"));

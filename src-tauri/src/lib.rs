@@ -17,6 +17,7 @@ mod gloss;
 mod idle;
 mod live_captions;
 mod llm;
+mod languages;
 mod local;
 mod openai_rt;
 mod prompts;
@@ -250,12 +251,22 @@ fn change_listening(app: AppHandle, on: bool) -> Result<bool, String> {
         return Ok(true);
     }
     let record_only = m.transport == RECORD_ONLY;
-    // Each option needs its own key (local servers may not need one).
-    let key = settings::get_key(m.provider);
-    if key.is_none() && m.provider != "local" && !record_only {
-        set_status(&app, format!("請先到「設定」填 {} 的 API key", settings::display_name(m.provider)));
-        return Ok(false);
+    // Validate the translation choice before starting any audio or paid transcription.
+    if !record_only && !languages::targets(&s.display_languages, &s.stt_language).is_empty() {
+        if let Err(e) = llm::target(&s) {
+            set_status(&app, format!("尚未開始聆聽：{e}。請開「⚙ 設定」，選擇已有金鑰的翻譯服務。"));
+            return Ok(false);
+        }
     }
+    // Each option needs its own key (local servers may not need one).
+    let key = if m.provider == "local" || record_only {
+        settings::get_key(m.provider)
+    } else {
+        match settings::required_key(m.provider) {
+            Ok(key) => Some(key),
+            Err(error) => { set_status(&app, error); return Ok(false); }
+        }
+    };
     let rate = match m.transport {
         "openai-live" => openai_rt::RATE,
         "gemini-live" => gemini::RATE,
@@ -445,7 +456,26 @@ fn get_settings(app: AppHandle) -> Settings {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, value: Settings) -> Result<(), String> {
-    settings::save(&app, &value)
+    settings::save(&app, &value)?;
+    let value = settings::load(&app);
+    app.emit("settings-changed", &value).map_err(|e| e.to_string())?;
+    let stt = catalog::find(&value.stt_id).map_or("未選擇", |m| m.label);
+    let llm = catalog::find(&value.llm_id).map_or("未選擇", |m| m.label);
+    let names = value.display_languages.iter().map(|c| languages::label(c)).collect::<Vec<_>>().join("、");
+    let needs_translation = !languages::targets(&value.display_languages, &value.stt_language).is_empty();
+    let missing = catalog::find(&value.llm_id).filter(|m| needs_translation && m.provider != "local" && !settings::has_key(m.provider));
+    let message = match missing {
+        None => format!("設定已儲存。聽：{stt}；翻：{llm}；字幕：{names}。"),
+        Some(m) => format!("設定已儲存；翻譯缺少 {} 的 API key。可改選已有金鑰的服務，或按「聽與翻都使用 OpenAI」。", settings::display_name(m.provider)),
+    };
+    set_status(&app, message);
+    Ok(())
+}
+
+#[tauri::command]
+async fn translation_preview(app: AppHandle, window: tauri::WebviewWindow) -> Result<languages::Translations, String> {
+    let _ = window.set_focus();
+    llm::preview(&app).await
 }
 
 /// Text size and opacity per window, capture exclusion, and the translation-only captions.
@@ -478,14 +508,16 @@ fn set_click_through(app: AppHandle, on: bool) {
 
 /// Store or (with an empty key) remove a provider's API key in the OS keychain.
 #[tauri::command]
-fn set_key(provider: String, key: String) -> Result<(), String> {
-    settings::set_key(&provider, &key)
+async fn set_key(provider: String, key: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || settings::set_key(&provider, &key))
+        .await.map_err(|e| e.to_string())?
 }
 
 /// Which providers have a key. The keys themselves never leave the Rust side.
 #[tauri::command]
-fn key_status() -> HashMap<String, bool> {
-    settings::PROVIDERS.iter().map(|p| (p.to_string(), settings::get_key(p).is_some())).collect()
+async fn key_status() -> Result<HashMap<String, bool>, String> {
+    tauri::async_runtime::spawn_blocking(|| settings::PROVIDERS.iter().map(|p| (p.to_string(), settings::has_key(p))).collect())
+        .await.map_err(|e| e.to_string())
 }
 
 /// Play the canned demo exchange through the normal caption path. It is all canned text: no audio,
@@ -562,6 +594,7 @@ pub fn run() {
             set_listening,
             get_settings,
             save_settings,
+            translation_preview,
             set_key,
             key_status,
             catalog,

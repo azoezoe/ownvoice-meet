@@ -21,6 +21,8 @@ pub struct Settings {
     pub stt_id: String,
     /// BCP-47 code such as en-US; empty lets the model detect the language.
     pub stt_language: String,
+    /// Caption display order; independent from the language spoken in the meeting.
+    pub display_languages: Vec<String>,
     /// Catalog id of the translation model.
     pub llm_id: String,
     /// "auto" = the lowest thinking setting the model accepts (fastest); or low / medium / high.
@@ -155,6 +157,7 @@ impl Default for Settings {
         Self {
             stt_id: "gemini-live".into(),
             stt_language: "en-US".into(),
+            display_languages: crate::languages::defaults(),
             llm_id: "claude-haiku-5-5".into(),
             llm_effort: "auto".into(),
             context_lines: 12,
@@ -216,6 +219,8 @@ pub fn save_script(app: &AppHandle, text: &str) -> Result<(), String> {
 pub fn load(app: &AppHandle) -> Settings {
     let mut s = load_raw(app);
     s.view = s.view.clamped();
+    s.display_languages = crate::languages::normalize(&s.display_languages);
+    if s.display_languages.is_empty() { s.display_languages = crate::languages::defaults(); }
     s
 }
 
@@ -234,6 +239,8 @@ fn load_raw(app: &AppHandle) -> Settings {
 pub fn save(app: &AppHandle, s: &Settings) -> Result<(), String> {
     let _w = WRITE.lock().map_err(|_| "settings lock is poisoned")?;
     let mut s = s.clone();
+    s.display_languages = crate::languages::normalize(&s.display_languages);
+    if s.display_languages.is_empty() { return Err("請至少勾選一種字幕顯示語言".into()); }
     s.view = load(app).view;
     write(app, &s)
 }
@@ -318,6 +325,35 @@ pub fn get_key(provider: &str) -> Option<String> {
     })
 }
 
+/// Distinguish an absent key from an existing credential that macOS cannot unlock.
+pub fn required_key(provider: &str) -> Result<String, String> {
+    get_key(provider).ok_or_else(|| {
+        let name = display_name(provider);
+        if has_key(provider) {
+            format!("已儲存 {name} 的 API key，但目前無法讀取。若 macOS 顯示鑰匙圈提示，請完成授權；仍無法讀取時，請在「⚙ 設定」重新貼上並儲存 key")
+        } else {
+            format!("沒有設定 {name} 的 API key（請到「⚙ 設定」填寫）")
+        }
+    })
+}
+
+/// Presence checks must not decrypt secrets just to draw Settings. That can ask macOS for
+/// keychain authorization after an app update. Actual API calls still use get_key normally.
+pub fn has_key(provider: &str) -> bool {
+    if !PROVIDERS.contains(&provider) { return false; }
+    #[cfg(target_os = "macos")]
+    {
+        use security_framework::item::{ItemClass, ItemSearchOptions};
+        let found = ItemSearchOptions::new().class(ItemClass::generic_password())
+            .service(KEYCHAIN_SERVICE).account(provider).load_attributes(true).load_data(false)
+            .search().map(|items| !items.is_empty()).unwrap_or(false);
+        let name = match provider { "gemini" => "GEMINI_API_KEY", "openai" => "OPENAI_API_KEY", "local" => "LOCAL_API_KEY", _ => "ANTHROPIC_API_KEY" };
+        found || std::env::var(name).ok().is_some_and(|key| !key.is_empty())
+    }
+    #[cfg(not(target_os = "macos"))]
+    { get_key(provider).is_some() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -339,6 +375,7 @@ mod tests {
     fn old_settings_files_get_the_default_view() {
         let s: Settings = serde_json::from_str(r#"{"stt_id":"gemini-live"}"#).unwrap();
         assert_eq!(s.view, Views::default());
+        assert_eq!(s.display_languages, crate::languages::defaults(), "old settings gain the requested three-language display");
         assert_eq!(s.view.hide_from_capture, !cfg!(target_os = "macos"), "Mac cannot promise capture exclusion");
         assert!(s.view.reply_open, "the reply window opens with the app until the user closes it");
     }

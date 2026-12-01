@@ -14,11 +14,11 @@ const SCRIPT: &str = include_str!("../../examples/scripts/demo.md");
 const REPLY_ZH: &str = "字幕工具幫你聽懂，這個工具幫你開口。我打中文，它給我可以照著唸的英文。";
 const REPLY_EN: &str = "Caption tools help you understand. This one helps you speak. I type in Chinese, and it gives me English I can read aloud.";
 
-const LINES: &[(&str, &str)] = &[
-    ("Welcome back. Our next demo is OwnVoice Meet, from Zaious in Taiwan.", "歡迎回來。下一個示範是來自台灣的 Zaious 帶來的 OwnVoice Meet。"),
-    ("Could you share your screen and show us the reply window?", "可以請你分享畫面，讓我們看看回覆視窗嗎？"),
-    ("We have about five minutes for questions after the demo.", "示範之後大約有五分鐘可以提問。"),
-    ("How is this different from the caption tools people already use?", "這跟大家已經在用的字幕工具有什麼不同？"),
+const LINES: &[(&str, &str, &str)] = &[
+    ("Welcome back. Our next demo is OwnVoice Meet, from Zaious in Taiwan.", "歡迎回來。下一個示範是來自台灣的 Zaious 帶來的 OwnVoice Meet。", "お帰りなさい。次は台湾の Zaious による OwnVoice Meet のデモです。"),
+    ("Could you share your screen and show us the reply window?", "可以請你分享畫面，讓我們看看回覆視窗嗎？", "画面を共有して、返信ウィンドウを見せていただけますか？"),
+    ("We have about five minutes for questions after the demo.", "示範之後大約有五分鐘可以提問。", "デモの後、質問の時間は約5分あります。"),
+    ("How is this different from the caption tools people already use?", "這跟大家已經在用的字幕工具有什麼不同？", "既存の字幕ツールとどう違うのですか？"),
 ];
 
 pub fn start(app: AppHandle) {
@@ -31,7 +31,7 @@ pub fn start(app: AppHandle) {
         (s.segments.last().map_or(0, |x| x.id), s.demo_run)
     };
     thread::spawn(move || {
-        for (i, (en, zh)) in LINES.iter().enumerate() {
+        for (i, (en, zh, ja)) in LINES.iter().enumerate() {
             let id = base + i as u64 + 1;
             // Interim words first (gray), then the final line, then the translation streaming in.
             let words: Vec<&str> = en.split(' ').collect();
@@ -47,7 +47,7 @@ pub fn start(app: AppHandle) {
             let chars: Vec<char> = zh.chars().collect();
             for n in (4..=chars.len()).step_by(4).chain([chars.len()]) {
                 let zh: String = chars[..n].iter().collect();
-                if !push(&app, run, Segment { id, en: en.to_string(), zh, is_final: true }) {
+                if !push(&app, run, Segment { id, en: en.to_string(), translations: [("ja".into(), ja.to_string()), ("en".into(), en.to_string()), ("zh".into(), zh.clone())].into(), zh, is_final: true }) {
                     return;
                 }
                 thread::sleep(Duration::from_millis(60));

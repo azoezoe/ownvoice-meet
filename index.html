@@ -9,19 +9,22 @@
   <body>
     <div class="bar">
       <button id="listen" class="live" aria-pressed="false">▶ 聆聽</button>
+      <button id="settings" aria-pressed="false" title="開啟設定：字幕語言、辨識、翻譯與 API key">⚙ 設定</button>
+      <button id="languages" title="選擇要同時顯示的字幕語言">日・英・中</button>
       <button id="demo" title="播放一段示範字幕：不收音、不連網、不花錢">Demo</button>
       <button id="clear" title="清除字幕（也會停止播放中的 Demo）">清除</button>
       <button id="segment" title="開始新段落（Ctrl+Shift+F9）；名稱照設定裡的議程" hidden>新段落</button>
       <button id="seg-name" class="seg-label" hidden></button>
       <input id="seg-edit" class="seg-edit" aria-label="段落名稱" hidden />
       <span id="level" class="level" aria-hidden="true"></span>
-      <span id="status" class="status grow"></span>
       <button id="reply" aria-pressed="false" title="Ctrl+Shift+Space">回覆 <kbd>Ctrl+Shift+Space</kbd></button>
       <button id="script" aria-pressed="false">講稿</button>
-      <button id="settings" aria-pressed="false" title="設定">⚙</button>
       <span id="view"></span>
-      <button id="zh-only" aria-pressed="false" title="只顯示中文翻譯；還沒翻好的那句先顯示英文">只看中文</button>
       <button id="through" title="滑鼠點擊會穿過字幕視窗。用系統匣圖示或 Ctrl+Shift+F8 恢復">穿透</button>
+    </div>
+    <div id="status-panel" class="session-status" hidden>
+      <span id="status" role="status" aria-live="polite"></span>
+      <button id="status-settings" hidden>開啟設定</button>
     </div>
     <div id="through-note" class="through">滑鼠穿透中：點擊會落到下面的視窗。按 Ctrl+Shift+F8 或系統匣圖示恢復。</div>
     <div id="captions" class="scroll" role="region" aria-label="字幕">

@@ -13,6 +13,7 @@ pub struct Segment {
     pub id: u64,
     pub en: String,
     pub zh: String,
+    pub translations: crate::languages::Translations,
     #[serde(rename = "final")]
     pub is_final: bool,
 }
@@ -62,8 +63,8 @@ impl Session {
     /// Insert or update a caption's English, keeping the Chinese it has (an early translation stays
     /// under a line that is still growing).
     pub fn set_en(&mut self, app: &AppHandle, id: u64, en: &str, is_final: bool) {
-        let zh = self.segments.iter().rev().find(|s| s.id == id).map(|s| s.zh.clone()).unwrap_or_default();
-        self.upsert_segment(app, Segment { id, en: en.to_string(), zh, is_final });
+        let old = self.segments.iter().rev().find(|s| s.id == id).cloned().unwrap_or_default();
+        self.upsert_segment(app, Segment { id, en: en.to_string(), is_final, ..old });
     }
 
     /// Empty the captions in every window, and stop a demo that is playing.
@@ -85,10 +86,10 @@ impl Session {
         self.seg_seq
     }
 
-    /// Replace a caption's Chinese (the translation streams in), keeping its English.
-    pub fn set_zh(&mut self, app: &AppHandle, id: u64, zh: &str) {
+    pub fn set_translations(&mut self, app: &AppHandle, id: u64, translations: &crate::languages::Translations) {
         if let Some(s) = self.segments.iter_mut().rev().find(|s| s.id == id) {
-            s.zh = zh.to_string();
+            s.translations.extend(translations.clone());
+            if let Some(zh) = translations.get("zh") { s.zh = zh.clone(); }
             let _ = app.emit("caption", s.clone());
         }
     }

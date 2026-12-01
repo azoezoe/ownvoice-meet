@@ -4,6 +4,7 @@ export interface Segment {
   id: number;
   en: string;
   zh: string;
+  translations?: Record<string, string>;
   final: boolean;
 }
 
@@ -18,6 +19,7 @@ export interface Reply {
 export interface Settings {
   stt_id: string;
   stt_language: string;
+  display_languages: string[];
   llm_id: string;
   llm_effort: string;
   context_lines: number;

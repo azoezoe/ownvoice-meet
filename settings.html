@@ -8,6 +8,21 @@
   </head>
   <body>
     <form id="form" class="scroll settings">
+      <h2>字幕顯示語言</h2>
+      <fieldset>
+        <legend>要同時顯示哪些語言？</legend>
+        <div class="language-choices">
+          <label><input type="checkbox" name="display_language" value="ja" /> 日本語</label>
+          <label><input type="checkbox" name="display_language" value="en" /> English</label>
+          <label><input type="checkbox" name="display_language" value="zh" /> 繁體中文</label>
+        </div>
+        <p class="hint">至少選一種，依照上方順序排列。這裡設定的是字幕翻譯，不是會議說話的語言；儲存後新字幕生效，既有字幕會立即切換顯示。</p>
+        <div class="actions"><button type="submit">儲存設定</button><button type="button" id="preview-translation">測試字幕翻譯</button></div>
+        <p class="hint">測試只會把固定例句「Could you share the project timeline?」送到你選的翻譯服務，使用已儲存的 API key，不會收音。</p>
+        <div id="translation-preview" class="preview-result" role="status"></div>
+      </fieldset>
+      <div class="actions"><button type="button" id="use-openai">聽與翻都使用 OpenAI</button></div>
+      <p class="hint">已填 OpenAI key 時，可按上方按鈕一次設定語音辨識與翻譯。兩種服務必須各自選用已有 key 的供應商。</p>
       <h2>收音與存檔</h2>
       <div class="source">
         <label class="check"><input type="radio" name="audio_source" value="loopback" /> 電腦播放的聲音（線上會議）</label>
@@ -68,9 +83,8 @@
         <div class="actions"><button type="button" id="test-stt">測試連線</button><span id="test-stt-result" class="status"></span></div>
       </div>
       <div id="stt-lc" class="local lc-setup" hidden></div>
-      <label>語言（BCP-47，例如 en-US；留空＝自動偵測）
-        <input name="stt_language" list="langs" />
-        <datalist id="langs"><option value="en-US"></option><option value="en-GB"></option><option value="ja-JP"></option></datalist>
+      <label>會議說的語言（與字幕顯示語言分開）
+        <select name="stt_language"><option value="en-US">英文</option><option value="ja-JP">日文</option><option value="zh-TW">中文</option><option value="">自動偵測</option></select>
       </label>
 
       <details class="fold" name="pick">

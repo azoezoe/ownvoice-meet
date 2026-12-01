@@ -1,6 +1,6 @@
 [package]
 name = "ownvoice-meet"
-version = "0.2.4"
+version = "0.3.0"
 description = "Understand the meeting. Answer in your own voice."
 license = "Apache-2.0"
 repository = "https://github.com/azoezoe/ownvoice-meet"
@@ -51,6 +51,7 @@ windows = { version = "0.62.2", features = [
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-core-audio = "0.3"

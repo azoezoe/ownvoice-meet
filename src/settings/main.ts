@@ -9,6 +9,7 @@ import { listen } from '@tauri-apps/api/event';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import type { CatalogModel, LiveCaptionsSetup, MicCheck, Settings, UsageReport, UsageRow, Views } from '../shared/types.ts';
 import { setView } from '../shared/view.ts';
+import { LANGUAGE_LABELS } from '../shared/caption-languages.ts';
 import { IS_MAC, adaptPlatformText } from '../shared/platform.ts';
 import { judgeLevel } from './level.ts';
 import { hourlyLine, money, priceLine } from './price.ts';
@@ -299,7 +300,10 @@ async function load(): Promise<void> {
   renderChoices(document.querySelector('#llm-list')!, catalog.filter((m) => m.kind === 'llm'), 'llm', s.llm_id);
   for (const m of catalog) models.set(m.id, m);
   showPicked();
-  field('stt_language').value = s.stt_language;
+  const spoken = field<HTMLSelectElement>('stt_language');
+  if (![...spoken.options].some((o) => o.value === s.stt_language)) spoken.add(new Option(s.stt_language, s.stt_language));
+  spoken.value = s.stt_language;
+  for (const box of form.querySelectorAll<HTMLInputElement>('input[name="display_language"]')) box.checked = s.display_languages.includes(box.value);
   field<HTMLSelectElement>('llm_effort').value = s.llm_effort;
   field('context_lines').value = String(s.context_lines);
   field<HTMLTextAreaElement>('glossary').value = s.glossary;
@@ -434,12 +438,16 @@ form.addEventListener('change', (e) => {
   }
 });
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
+form.addEventListener('submit', (e) => { e.preventDefault(); void saveForm(); });
+
+async function saveForm(): Promise<boolean> {
+  const display_languages = [...form.querySelectorAll<HTMLInputElement>('input[name="display_language"]:checked')].map((box) => box.value);
+  if (!display_languages.length) { saved.textContent = '請至少勾選一種字幕顯示語言。'; saved.scrollIntoView({ block: 'nearest' }); return false; }
   // The view is not on this form; the Rust side keeps what the windows last set.
   const value: Omit<Settings, 'view'> = {
     stt_id: chosen('stt'),
     stt_language: field('stt_language').value.trim(),
+    display_languages,
     llm_id: chosen('llm'),
     llm_effort: field<HTMLSelectElement>('llm_effort').value,
     context_lines: Number(field('context_lines').value) || 0,
@@ -459,17 +467,42 @@ form.addEventListener('submit', async (e) => {
     update_check: updateCheck.checked,
   };
   try {
-    await invoke('save_settings', { value });
     for (const provider of PROVIDERS) {
       const input = field(`key_${provider}`);
       if (input.value.trim()) await invoke('set_key', { provider, key: input.value.trim() });
       input.value = '';
     }
+    await invoke('save_settings', { value });
     await showKeyState();
-    saved.textContent = '已儲存。翻譯立即生效；語音辨識下次按「聆聽」時生效。';
+    saved.textContent = '已儲存。字幕語言與翻譯從下一句生效；語音辨識重新按「聆聽」後生效。';
+    return true;
   } catch (err) {
     saved.textContent = `儲存失敗：${String(err)}`;
+    return false;
   }
+}
+
+document.querySelector('#use-openai')!.addEventListener('click', async () => {
+  for (const [group, value] of [['stt', 'openai-mini'], ['llm', 'gpt-6-luna']]) {
+    const radio = form.querySelector<HTMLInputElement>(`input[name="${group}"][value="${value}"]`);
+    if (radio) radio.checked = true;
+  }
+  showPicked(); showLocalFields();
+  await saveForm();
+});
+
+document.querySelector('#preview-translation')!.addEventListener('click', async (e) => {
+  const btn = e.currentTarget as HTMLButtonElement;
+  const result = document.querySelector<HTMLElement>('#translation-preview')!;
+  btn.disabled = true;
+  try {
+    if (!await saveForm()) return;
+    result.textContent = '翻譯固定範例句中…';
+    const translations = await invoke<Record<string, string>>('translation_preview');
+    result.textContent = Object.entries(LANGUAGE_LABELS).filter(([code]) => translations[code])
+      .map(([code, name]) => `${name}：${translations[code]}`).join('\n');
+  } catch (err) { result.textContent = `測試失敗：${String(err)}`; }
+  finally { btn.disabled = false; }
 });
 
 document.querySelector('#clear-keys')!.addEventListener('click', async () => {

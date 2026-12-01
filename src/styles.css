@@ -180,3 +180,22 @@ textarea {
 .script .copy pre { margin: 0 0 6px; white-space: pre-wrap; font: 0.9em/1.4 Consolas, monospace; color: #c9d1d9; }
 .settings label.check { display: flex; gap: 8px; align-items: flex-start; color: var(--text); }
 .settings label.check input { display: inline; width: auto; margin: 3px 0 0; }
+
+/* Caption configuration stays discoverable even in a narrow window. */
+#settings { white-space: nowrap; border-color: var(--accent); }
+.session-status { flex: none; padding: 7px 12px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.session-status button { margin-left: 8px; }
+.caption-language { display: flex; gap: 10px; align-items: baseline; margin-bottom: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.caption-language > :last-child { min-width: 0; }
+.language-label { flex: none; min-width: 4.5em; font: 11px/1.5 var(--font-ui); color: var(--muted); }
+.lang-ja { color: #a8d8ff; }
+.lang-en, .lang-source { color: var(--text); }
+.lang-zh { color: var(--zh); }
+.caption-language.pending, .seg.interim .lang-en, .seg.interim .lang-source { color: var(--muted); }
+.settings fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 0 0 12px; }
+.settings legend { color: var(--text); font-weight: 600; }
+.settings .language-choices { display: flex; flex-wrap: wrap; gap: 14px; }
+.settings .language-choices label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.settings .language-choices input { width: auto; margin: 0; }
+.preview-result { white-space: pre-wrap; color: var(--text); }
+@media (max-width: 560px) { .bar kbd { display: none; } }

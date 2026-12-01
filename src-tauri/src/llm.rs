@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::catalog;
+use crate::languages::{self, Translations};
 use crate::prompts;
 use crate::session::{Reply, Session};
 use crate::settings::{self, Settings};
@@ -51,7 +52,7 @@ pub fn target(s: &Settings) -> Result<Target, String> {
             (format!("{base}/chat/completions"), s.local_llm_model.trim().to_string(), settings::get_key("local"))
         }
         p => {
-            let key = settings::get_key(p).ok_or_else(|| format!("沒有設定 {} 的 API key（請到設定填寫）", settings::display_name(p)))?;
+            let key = settings::required_key(p)?;
             let url = match p {
                 "anthropic" => ANTHROPIC_URL,
                 "gemini" => GEMINI_COMPAT_URL,
@@ -205,28 +206,49 @@ fn gather(app: &AppHandle, before: Option<u64>) -> (Settings, Vec<String>, Strin
     (s, ctx, script)
 }
 
-/// Translate caption `id`'s English (captions.rs decides when and what to show). `show` gets the
-/// Chinese so far as it streams; once `stop` is set the request ends early. `early` marks a
-/// sentence still being spoken, counted apart in usage. Returns the whole Chinese, or the error to
-/// show in its place.
-pub async fn translate(app: &AppHandle, id: u64, en: &str, early: bool, stop: &AtomicBool, mut show: impl FnMut(&str)) -> Result<String, String> {
+/// Translate a caption's source text into the selected languages. `show` receives complete string
+/// fields as they stream; cancellation stops the request. Early fragments are counted apart in
+/// usage. Errors go to the shared status area rather than becoming subtitle text.
+pub async fn translate(app: &AppHandle, id: u64, en: &str, early: bool, stop: &AtomicBool, show: impl FnMut(&Translations)) -> Result<Translations, String> {
     let (s, ctx, script) = gather(app, Some(id));
+    translate_caption(app, &s, &ctx, &script, en, early, stop, show).await
+}
+
+async fn translate_caption(app: &AppHandle, s: &Settings, ctx: &[String], script: &str, text: &str, early: bool, stop: &AtomicBool, mut show: impl FnMut(&Translations)) -> Result<Translations, String> {
+    let wanted = languages::targets(&s.display_languages, &s.stt_language);
+    if wanted.is_empty() { return Ok(Translations::new()); }
     let t = target(&s)?;
-    let system = prompts::system_blocks(prompts::LISTEN_SYSTEM, &prompts::parse_glossary(&s.glossary), &script);
+    let system = prompts::system_blocks(&prompts::caption_system(&wanted), &prompts::parse_glossary(&s.glossary), script);
     let client = app.state::<Http>().0.clone();
-    let mut zh = String::new();
-    let res = stream_until(&client, &t, system, prompts::listen_user(&ctx, en, early), |d| {
-        zh.push_str(d);
-        show(&zh::to_taiwan(&zh));
+    let mut raw = String::new();
+    let normalize = |mut map: Translations| {
+        if let Some(zh) = map.get_mut("zh") { *zh = zh::to_taiwan(zh); }
+        map
+    };
+    let res = stream_until(&client, &t, system, prompts::caption_user(ctx, text, early), |d| {
+        raw.push_str(d);
+        show(&normalize(languages::partial(&raw, &wanted)));
     }, || stop.load(Ordering::SeqCst))
     .await;
     match res {
         Ok(u) => {
             usage::add_tokens(app, &t.catalog_id, Tally { early: u64::from(early), ..u });
-            Ok(zh::to_taiwan(&zh))
+            if stop.load(Ordering::SeqCst) { return Ok(Translations::new()); }
+            languages::complete(&raw, &wanted).map(normalize)
         }
         Err(e) => Err(format!("翻譯失敗：{e}")),
     }
+}
+
+/// A fixed example only: no meeting context, script, glossary, audio or personal text is sent.
+pub async fn preview(app: &AppHandle) -> Result<Translations, String> {
+    let mut s = settings::load(app);
+    s.stt_language = "en-US".into();
+    s.glossary.clear();
+    let text = "Could you share the project timeline?";
+    let mut out = translate_caption(app, &s, &[], "", text, false, &AtomicBool::new(false), |_| {}).await?;
+    if s.display_languages.iter().any(|code| code == "en") { out.insert("en".into(), text.into()); }
+    Ok(out)
 }
 
 /// Turn typed Chinese into English to read aloud; the reply window follows the `reply` events.

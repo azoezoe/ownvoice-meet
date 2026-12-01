@@ -21,6 +21,7 @@ use tauri::{AppHandle, Manager};
 use crate::archive;
 use crate::idle;
 use crate::llm;
+use crate::languages::Translations;
 use crate::session::{Segment, Session};
 use crate::settings;
 
@@ -124,7 +125,7 @@ pub fn open(app: &AppHandle) -> u64 {
         let state = app.state::<Mutex<Session>>();
         let Ok(mut s) = state.lock() else { return 0 };
         let id = s.next_segment_id();
-        s.upsert_segment(app, Segment { id, en: "…".into(), zh: String::new(), is_final: false });
+        s.upsert_segment(app, Segment { id, en: "…".into(), zh: String::new(), is_final: false, ..Default::default() });
         id
     };
     if let Ok(mut lines) = app.state::<Lines>().0.lock() {
@@ -185,7 +186,7 @@ pub fn drop_line(app: &AppHandle, id: u64) {
 /// Show an error in place of a line's text, without translating it.
 pub fn fail(app: &AppHandle, id: u64, msg: &str) {
     if let Ok(mut s) = app.state::<Mutex<Session>>().lock() {
-        s.upsert_segment(app, Segment { id, en: format!("〔{msg}〕"), zh: String::new(), is_final: true });
+        s.upsert_segment(app, Segment { id, en: format!("〔{msg}〕"), zh: String::new(), is_final: true, ..Default::default() });
     }
     forget(app, id);
 }
@@ -207,16 +208,14 @@ fn spawn_translate(app: AppHandle, id: u64, en: String, seq: u64, stop: Arc<Atom
                 let shown = show(&app, id, seq, &stop, &zh, early, true);
                 (zh, shown)
             }
-            Err(e) if !early => {
-                let zh = format!("〔{e}〕");
-                let shown = show(&app, id, seq, &stop, &zh, false, true);
-                (zh, shown)
+            Err(e) => {
+                if !stop.load(Ordering::SeqCst) { status(&app, format!("翻譯未完成：{e}。請開「⚙ 設定」檢查翻譯服務與金鑰。")); }
+                (Translations::new(), false)
             }
-            Err(e) => (e, false), // the final translation will come
         };
         let kind = if early { "early" } else { "final" };
         let outcome = if shown { "shown" } else if stop.load(Ordering::SeqCst) { "cancelled" } else { "not shown" };
-        debug_log(&app, &format!("line {id} {kind} #{seq} {outcome}: {en} => {zh}"));
+        debug_log(&app, &format!("line {id} {kind} #{seq} {outcome}: {en} => {zh:?}"));
         if let Ok(mut lines) = app.state::<Lines>().0.lock() {
             if lines.get_mut(&id).is_some_and(|l| l.done(seq)) {
                 lines.remove(&id);
@@ -226,20 +225,20 @@ fn spawn_translate(app: AppHandle, id: u64, en: String, seq: u64, stop: Arc<Atom
 }
 
 /// Put request `seq`'s Chinese under the line if it should be there; true if it was.
-fn show(app: &AppHandle, id: u64, seq: u64, stop: &AtomicBool, zh: &str, early: bool, complete: bool) -> bool {
-    if stop.load(Ordering::SeqCst) || (early && !reads_as_subtitle(zh)) {
+fn show(app: &AppHandle, id: u64, seq: u64, stop: &AtomicBool, zh: &Translations, _early: bool, complete: bool) -> bool {
+    if stop.load(Ordering::SeqCst) || zh.is_empty() {
         return false;
     }
     let state = app.state::<Lines>();
     let Ok(mut lines) = state.0.lock() else { return false };
-    if !lines.get_mut(&id).is_some_and(|l| l.accept(seq, zh.chars().count(), complete)) {
+    if !lines.get_mut(&id).is_some_and(|l| l.accept(seq, zh.values().map(|text| text.chars().count()).sum(), complete)) {
         return false;
     }
     if let Ok(mut s) = app.state::<Mutex<Session>>().lock() {
-        s.set_zh(app, id, zh);
+        s.set_translations(app, id, zh);
     }
-    if complete && !early {
-        archive::set_zh(app, id, zh);
+    if complete && !_early {
+        archive::set_translations(app, id, zh);
     }
     true
 }
@@ -247,6 +246,7 @@ fn show(app: &AppHandle, id: u64, seq: u64, stop: &AtomicBool, zh: &str, early: 
 /// An early translation is a guess at half a sentence; one that came back as notes or English
 /// (more English words than Chinese characters, or several lines) is not shown, and the final one
 /// will come.
+#[cfg(test)]
 fn reads_as_subtitle(zh: &str) -> bool {
     let han = zh.chars().filter(|c| ('\u{4e00}'..='\u{9fff}').contains(c)).count();
     let words = zh.split(|c: char| !c.is_ascii_alphabetic()).filter(|w| !w.is_empty()).count();

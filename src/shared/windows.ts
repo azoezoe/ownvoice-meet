@@ -10,7 +10,7 @@ export type OptionalWindow = 'reply' | 'script' | 'settings';
 const SPEC: Record<OptionalWindow, { url: string; title: string; width: number; height: number; transparent?: boolean }> = {
   reply: { url: 'reply.html', title: 'Zoe Meet · Reply', width: 700, height: 440, transparent: true },
   script: { url: 'script.html', title: 'Zoe Meet · Script', width: 620, height: 760, transparent: true },
-  settings: { url: 'settings.html', title: 'Zoe Meet · Settings', width: 560, height: 720 },
+  settings: { url: 'settings.html', title: 'Zoe Meet · 設定', width: 560, height: 720 },
 };
 
 const creating = new Map<OptionalWindow, Promise<WebviewWindow | null>>();
