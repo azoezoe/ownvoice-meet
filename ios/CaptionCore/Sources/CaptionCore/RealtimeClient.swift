@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// BYOK personal app: credentials stay in the app's Keychain and are sent only to OpenAI.
 @MainActor public final class RealtimeClient {
