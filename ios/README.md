@@ -51,3 +51,5 @@ Based on OwnVoice Meet by Zaious, ChronicleCore Studio. 保留上游 Apache 2.0 
 ## 本次驗證環境
 
 2026-12-11：本機只有 Swift 5.8.1／Command Line Tools，缺少完整 Xcode 與 iOS SDK。Swift 語法與專案 plist 可檢查；本機 `swift test` 因缺少 SDK PlatformPath 無法啟動。完整編譯與核心測試交由上方 GitHub Actions，結果以該次執行記錄為準。
+
+遠端 Linux 的 12 個核心測試已通過；完整 iOS 編譯仍在等候 Mac runner。具體證據與尚未完成的實機項目見 [驗證記錄](../docs/IOS_VALIDATION.md)。
