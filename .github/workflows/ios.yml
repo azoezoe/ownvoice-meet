@@ -25,7 +25,7 @@ jobs:
       - name: Test portable caption core without Apple SDKs or API credentials
         run: swift test --package-path ios/CaptionCore
   ios-build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
