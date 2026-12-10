@@ -70,7 +70,12 @@ import CaptionCore
                 try Task.checkCancellation()
                 try await client.connect(key: key, spoken: settings.spokenLanguage)
                 guard generation == run, !Task.isCancelled else { return }
-                let frames = try microphone.start()
+                let frames = try microphone.start { [weak self] error in
+                    Task { @MainActor in
+                        guard let self, self.generation == run else { return }
+                        self.abort(error.localizedDescription)
+                    }
+                }
                 phase = .listening; status = "聆聽中 · 聲音正在送往 OpenAI"
                 UIApplication.shared.isIdleTimerDisabled = true
                 readTask = Task {
@@ -145,6 +150,7 @@ import CaptionCore
             guard generation == run, !Task.isCancelled else { return }
             let unfinished = pendingTurns > 0
             client.close(); readTask?.cancel(); readTask = nil
+            if unfinished { markUnfinished() }
             phase = .idle
             status = unfinished ? "收音已停止；最後一句辨識逾時，畫面保留已收到的原文。" : "已停止收音。字幕保留在畫面，可分享匯出。"
         }
@@ -155,6 +161,7 @@ import CaptionCore
         generation = UUID(); microphone.stop(); client.close()
         startTask?.cancel(); pumpTask?.cancel(); readTask?.cancel(); finishTask?.cancel()
         translations.values.forEach { $0.cancel() }; translations.removeAll(); queue.removeAll()
+        markUnfinished()
         for i in captions.indices where captions[i].isFinal && captions[i].translations.isEmpty { captions[i].error = "翻譯已中止，可點重試。" }
         phase = .idle; level = 0; pendingTurns = 0; key = ""
         UIApplication.shared.isIdleTimerDisabled = false; status = message
@@ -194,6 +201,12 @@ import CaptionCore
     }
     private func markError(_ id: String, _ message: String) {
         if let i = captions.firstIndex(where: { $0.id == id }) { captions[i].error = message }
+    }
+    private func markUnfinished() {
+        for i in captions.indices where !captions[i].isFinal {
+            captions[i].isFinal = true
+            captions[i].error = "這一句辨識未完成，已保留收到的原文。"
+        }
     }
     func clear() {
         guard phase == .idle else { return }

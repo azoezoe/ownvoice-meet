@@ -1,7 +1,7 @@
 import SwiftUI
 import CaptionCore
 
-struct MeetingView: View {
+@MainActor struct MeetingView: View {
     @ObservedObject var model: MeetingModel
     @State private var showSettings = false
     @State private var confirmClear = false

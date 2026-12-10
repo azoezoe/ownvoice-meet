@@ -1,7 +1,7 @@
 import SwiftUI
 import CaptionCore
 
-struct SettingsView: View {
+@MainActor struct SettingsView: View {
     @ObservedObject var model: MeetingModel
     @Environment(\.dismiss) private var dismiss
     @State private var value: MobileSettings

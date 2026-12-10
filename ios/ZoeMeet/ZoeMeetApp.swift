@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main struct ZoeMeetApp: App {
+@main @MainActor struct ZoeMeetApp: App {
     @StateObject private var model = MeetingModel()
     @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
