@@ -5,6 +5,8 @@
 Based on OwnVoice Meet by Zaious, ChronicleCore Studio。
 本專案是 [OwnVoice Meet](https://github.com/Zaious/ownvoice-meet) 的修改版；保留 Apache 2.0 授權與原作者的 NOTICE，應用程式另名為 **Zoe Meet**。
 
+另有開發中的 [iPhone 現場字幕版](ios/README.md)：手機麥克風收音，支援日文、英文、繁體中文、德文、韓文。此版本使用獨立 SwiftUI 專案，尚須 iPhone 實機驗證，不影響下方 Mac App。
+
 目前為 Mac 0.3.0 測試版。已完成本機建置、自動測試及三語字幕 Demo／語言切換。前版曾完成授權後的系統音訊／預設麥克風短測；本次沒有重新收音。雲端三語翻譯尚未完成實測：固定例句測試遇到既有鑰匙圈金鑰無法讀取，需要在 macOS 完成授權，或在設定重新儲存 key 後再測試。
 
 ## 0.3.0：可選日文、英文、中文字幕

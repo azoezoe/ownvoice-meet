@@ -5,6 +5,10 @@ node_modules/
 dist/
 src-tauri/target/
 src-tauri/gen/
+ios/**/.build/
+ios/**/.swiftpm/
+ios/**/xcuserdata/
+ios/DerivedData/
 
 # secrets and personal material never belong in this repo
 .env

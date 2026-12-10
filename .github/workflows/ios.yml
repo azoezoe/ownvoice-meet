@@ -1,0 +1,36 @@
+name: iOS onsite captions
+
+on:
+  push:
+    branches: ['codex/ios-onsite']
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test language, audio framing, protocol and translation HTTP handling
+        run: swift test --package-path ios/CaptionCore
+      - name: Check project generation is reproducible
+        run: |
+          python3 ios/generate-project.py
+          git diff --exit-code -- ios/ZoeMeet.xcodeproj
+      - name: Build iOS simulator app
+        run: xcodebuild -project ios/ZoeMeet.xcodeproj -scheme ZoeMeet -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Build unsigned physical-device app
+        run: xcodebuild -project ios/ZoeMeet.xcodeproj -scheme ZoeMeet -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZoeMeet-iOS-unsigned-builds
+          path: |
+            ios/DerivedData/Build/Products/Debug-iphonesimulator/ZoeMeet.app
+            ios/DerivedData/Build/Products/Release-iphoneos/ZoeMeet.app
+          retention-days: 14

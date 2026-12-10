@@ -1,0 +1,40 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+118670350E0B07E0634B7A15 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KeyStore.swift"; sourceTree = "<group>"; };
+1862CEC8F94B39DE41717D72 = { isa = PBXBuildFile; fileRef = 118670350E0B07E0634B7A15; };
+8216AAA6378018A5260729EE = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MeetingModel.swift"; sourceTree = "<group>"; };
+7A9DC41241B1E8341FEEE636 = { isa = PBXBuildFile; fileRef = 8216AAA6378018A5260729EE; };
+B82D2D7D355D1DA2E78F1C00 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MeetingView.swift"; sourceTree = "<group>"; };
+B63FAD0EF0D2529EBE697015 = { isa = PBXBuildFile; fileRef = B82D2D7D355D1DA2E78F1C00; };
+922570817A7C3AD0C72D55A3 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Microphone.swift"; sourceTree = "<group>"; };
+0219CCB4C57C1BFDB068D15E = { isa = PBXBuildFile; fileRef = 922570817A7C3AD0C72D55A3; };
+EF3FFBBC577005F58C1EC3EE = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
+FEF5220018667462713CD5C6 = { isa = PBXBuildFile; fileRef = EF3FFBBC577005F58C1EC3EE; };
+14502467953B8E09417637AE = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ZoeMeetApp.swift"; sourceTree = "<group>"; };
+E010168DD28E66A99D3E5E6F = { isa = PBXBuildFile; fileRef = 14502467953B8E09417637AE; };
+6D123AE8AB04EEE632CC6C18 = { isa = PBXFileReference; lastKnownFileType = text.xml; name = "PrivacyInfo.xcprivacy"; path = "ZoeMeet/PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+AFCFFF261453769F56AB7C4D = { isa = PBXBuildFile; fileRef = 6D123AE8AB04EEE632CC6C18; };
+D0ED4CC3FB70489FE51C7E0A = { isa = PBXFileReference; lastKnownFileType = text; name = "LICENSE.txt"; path = "../LICENSE"; sourceTree = "<group>"; };
+7D189369C41913B8761953E6 = { isa = PBXBuildFile; fileRef = D0ED4CC3FB70489FE51C7E0A; };
+B810EBE4FFDA4293C79D2920 = { isa = PBXFileReference; lastKnownFileType = text; name = "NOTICE.txt"; path = "../NOTICE"; sourceTree = "<group>"; };
+E4F8AEB348041CD8AF16A7BA = { isa = PBXBuildFile; fileRef = B810EBE4FFDA4293C79D2920; };
+9AC3B5AD93CBC0305C62F78F = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+A172CEDCAE47474B615C54D5 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ZoeMeet.app; sourceTree = BUILT_PRODUCTS_DIR; };
+BC4A71180870F7945155FBB0 = { isa = XCLocalSwiftPackageReference; relativePath = CaptionCore; };
+0D45F5FD462B8C70BFFB1002 = { isa = XCSwiftPackageProductDependency; package = BC4A71180870F7945155FBB0; productName = CaptionCore; };
+2272BEA616A05AE194C58B63 = { isa = PBXBuildFile; productRef = 0D45F5FD462B8C70BFFB1002; };
+25A6634263C1B1F6FC4697A0 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (1862CEC8F94B39DE41717D72,7A9DC41241B1E8341FEEE636,B63FAD0EF0D2529EBE697015,0219CCB4C57C1BFDB068D15E,FEF5220018667462713CD5C6,E010168DD28E66A99D3E5E6F); runOnlyForDeploymentPostprocessing = 0; };
+6EEB55F76600D4AD08BE72AD = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (AFCFFF261453769F56AB7C4D,7D189369C41913B8761953E6,E4F8AEB348041CD8AF16A7BA); runOnlyForDeploymentPostprocessing = 0; };
+E2AA269EB967A8853A258BFA = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (2272BEA616A05AE194C58B63); runOnlyForDeploymentPostprocessing = 0; };
+FC233BDA2344D97687F5A251 = { isa = PBXGroup; children = (118670350E0B07E0634B7A15,8216AAA6378018A5260729EE,B82D2D7D355D1DA2E78F1C00,922570817A7C3AD0C72D55A3,EF3FFBBC577005F58C1EC3EE,14502467953B8E09417637AE,9AC3B5AD93CBC0305C62F78F); path = ZoeMeet; sourceTree = "<group>"; };
+0A3E27B8CA818264D75C8D81 = { isa = PBXGroup; children = (A172CEDCAE47474B615C54D5); name = Products; sourceTree = "<group>"; };
+AD936FCBED631FA67E05C3EA = { isa = PBXGroup; children = (FC233BDA2344D97687F5A251,0A3E27B8CA818264D75C8D81,6D123AE8AB04EEE632CC6C18,D0ED4CC3FB70489FE51C7E0A,B810EBE4FFDA4293C79D2920); sourceTree = "<group>"; };
+73EBF6644258C120893E685D = { isa = XCBuildConfiguration; name = Debug; buildSettings = { CLANG_ENABLE_MODULES = "YES"; SDKROOT = "iphoneos"; IPHONEOS_DEPLOYMENT_TARGET = "16.0"; SWIFT_VERSION = "5.0"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = "dwarf"; }; };
+0B0C687DF8B6B8DC790B519C = { isa = XCBuildConfiguration; name = Release; buildSettings = { CLANG_ENABLE_MODULES = "YES"; SDKROOT = "iphoneos"; IPHONEOS_DEPLOYMENT_TARGET = "16.0"; SWIFT_VERSION = "5.0"; SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; }; };
+B4E10CAA9C5E22150B71559C = { isa = XCConfigurationList; buildConfigurations = (73EBF6644258C120893E685D,0B0C687DF8B6B8DC790B519C); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+6C7EFF6369083C8E1F2B1994 = { isa = XCBuildConfiguration; name = Debug; buildSettings = { CLANG_ENABLE_MODULES = "YES"; SDKROOT = "iphoneos"; IPHONEOS_DEPLOYMENT_TARGET = "16.0"; SWIFT_VERSION = "5.0"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = "dwarf"; CODE_SIGN_STYLE = "Automatic"; PRODUCT_BUNDLE_IDENTIFIER = "io.github.azoezoe.zoe-meet.ios"; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; INFOPLIST_FILE = "ZoeMeet/Info.plist"; GENERATE_INFOPLIST_FILE = "NO"; SUPPORTS_MACCATALYST = "NO"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; }; };
+DD75E2CB1C510A828AC72D96 = { isa = XCBuildConfiguration; name = Release; buildSettings = { CLANG_ENABLE_MODULES = "YES"; SDKROOT = "iphoneos"; IPHONEOS_DEPLOYMENT_TARGET = "16.0"; SWIFT_VERSION = "5.0"; SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; CODE_SIGN_STYLE = "Automatic"; PRODUCT_BUNDLE_IDENTIFIER = "io.github.azoezoe.zoe-meet.ios"; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; INFOPLIST_FILE = "ZoeMeet/Info.plist"; GENERATE_INFOPLIST_FILE = "NO"; SUPPORTS_MACCATALYST = "NO"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; }; };
+4A807E8A027297B0B93701FB = { isa = XCConfigurationList; buildConfigurations = (6C7EFF6369083C8E1F2B1994,DD75E2CB1C510A828AC72D96); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+34A04005BCAF206EEC990BD9 = { isa = PBXNativeTarget; buildConfigurationList = 4A807E8A027297B0B93701FB; buildPhases = (25A6634263C1B1F6FC4697A0,E2AA269EB967A8853A258BFA,6EEB55F76600D4AD08BE72AD); buildRules = (); dependencies = (); name = ZoeMeet; packageProductDependencies = (0D45F5FD462B8C70BFFB1002); productName = ZoeMeet; productReference = A172CEDCAE47474B615C54D5; productType = "com.apple.product-type.application"; };
+244210E48437B6556980A702 = { isa = PBXProject; attributes = { LastUpgradeCheck = 1600; TargetAttributes = { 34A04005BCAF206EEC990BD9 = { CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = B4E10CAA9C5E22150B71559C; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en,Base); mainGroup = AD936FCBED631FA67E05C3EA; productRefGroup = 0A3E27B8CA818264D75C8D81; projectDirPath = ""; projectRoot = ""; packageReferences = (BC4A71180870F7945155FBB0); targets = (34A04005BCAF206EEC990BD9); };
+}; rootObject = 244210E48437B6556980A702; }
