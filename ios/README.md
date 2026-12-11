@@ -50,6 +50,6 @@ Based on OwnVoice Meet by Zaious, ChronicleCore Studio. 保留上游 Apache 2.0 
 
 ## 本次驗證環境
 
-2026-12-11：本機只有 Swift 5.8.1／Command Line Tools，缺少完整 Xcode 與 iOS SDK。Swift 語法與專案 plist 可檢查；本機 `swift test` 因缺少 SDK PlatformPath 無法啟動。完整編譯與核心測試交由上方 GitHub Actions，結果以該次執行記錄為準。
+2026-12-11：已在本機安裝 Xcode 27.2、Swift 6.4.2 與 iOS 27.2 SDK／Simulator runtime。本機 12 個核心測試、模擬器版及未簽章 iPhone arm64 版編譯通過，先前只有 Command Line Tools 的限制已解除。
 
-遠端 Linux 的 12 個核心測試已通過；完整 iOS 編譯仍在等候 Mac runner。具體證據與尚未完成的實機項目見 [驗證記錄](../docs/IOS_VALIDATION.md)。
+指定 iPhone 模擬器的 Debug 架構設定亦已修正並重建通過；Device Hub 畫面操作連線中斷，字幕 Demo、手機實際收音與雲端翻譯仍未實機驗證。具體證據與後續簽章安裝步驟見 [驗證記錄](../docs/IOS_VALIDATION.md)。

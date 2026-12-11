@@ -51,6 +51,7 @@ def generate():
             settings = {
                 'CLANG_ENABLE_MODULES': 'YES', 'SDKROOT': 'iphoneos', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0',
                 'SWIFT_VERSION': '5.0', 'SWIFT_OPTIMIZATION_LEVEL': '-Onone' if mode == 'Debug' else '-O',
+                'ONLY_ACTIVE_ARCH': 'YES' if mode == 'Debug' else 'NO',
                 'DEBUG_INFORMATION_FORMAT': 'dwarf' if mode == 'Debug' else 'dwarf-with-dsym',
             }
             if scope == 'target':
